@@ -61,6 +61,10 @@ int optarg_getopt(struct logger *logger, int argc, char **argv)
 	}
 
 	while (true) {
+		/* getopt_long() only writes longindex for a long option.  Reset it
+		 * before every call so a short option cannot reuse a previous long
+		 * option's index (or the initial -1 value). */
+		optarg_index = -1;
 		int c = getopt_long(argc, argv, options, optarg_options, &optarg_index);
 		if (c < 0) {
 			return c;
@@ -71,6 +75,18 @@ int optarg_getopt(struct logger *logger, int argc, char **argv)
 			llog(PRINTF_STREAM, logger, "For usage information: %s --help", argv[0]);
 			exit(PLUTO_EXIT_FAIL);
 		}
+		if (optarg_index < 0) {
+			/* A short option has no longindex; recover its descriptor by
+			 * matching the value returned by getopt_long(). */
+			for (const struct option *opt = optarg_options;
+			     opt->name != NULL; opt++) {
+				if (opt->val == c) {
+					optarg_index = opt - optarg_options;
+					break;
+				}
+			}
+		}
+		PASSERT(logger, optarg_index >= 0);
 		const char *optname = optarg_options[optarg_index].name;
 		const char *optmeta = optname + strlen(optname);	/* at '\0?' */
 
