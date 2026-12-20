@@ -4,6 +4,8 @@
 
 ipsec showroute 192.1.2.23
 ipsec showroute 2001:db8:1:2::23
+ipsec showroute -4 192.1.2.23
+ipsec showroute --ipv6 -6 2001:db8:1:2::23
 
 # road
 
